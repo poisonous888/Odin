@@ -10,9 +10,13 @@ import com.odtheking.odin.events.core.EventPriority
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.events.core.onReceive
 import com.odtheking.odin.features.Module
+import com.odtheking.odin.features.impl.render.WaypointEditor
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.Colors
+import com.odtheking.odin.utils.center
 import com.odtheking.odin.utils.modMessage
+import com.odtheking.odin.utils.render.drawBoxes
+import com.odtheking.odin.utils.render.drawText
 import com.odtheking.odin.utils.skyblock.dungeon.DungeonUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,16 +32,9 @@ object DungeonWaypoints : Module(
     name = "Dungeon Waypoints",
     description = "Custom Waypoints for Dungeon Rooms."
 ) {
-    var allowEdits by BooleanSetting("Allow Edits", false, desc = "Allows you to edit waypoints.")
-    val allowTextEdit by BooleanSetting("Allow Text Edit", false, desc = "Allows you to set the text of a waypoint while sneaking.").withDependency { allowEdits }
-
     val titleScale by NumberSetting("Title Scale", 1f, 0.1..4.0, increment = 0.1f, desc = "The scale of the titles of waypoints.")
     val disableDepth by BooleanSetting("Global Depth", false, desc = "Disables depth testing for all waypoints.")
-
-    private val editorHud by HUD("Editor HUD", "Shows information about the waypoint you're placing or looking at.", false) {
-        drawWaypointEditorHud(it)
-    }
-
+    
     private val settingsDropDown by DropdownSetting("Next Waypoint Settings", desc = "Shows settings for the next waypoint you place.")
     var waypointType by SelectorSetting("Waypoint Type", WaypointType.NONE, desc = "The type of waypoint you want to place.").withDependency { settingsDropDown }
     var color by ColorSetting("Color", Colors.MINECRAFT_GREEN, true, desc = "The color of the next waypoint you place.").withDependency { settingsDropDown }
@@ -55,7 +52,6 @@ object DungeonWaypoints : Module(
     private var presetEtherwarp by ColorSetting("Etherwarp Color", Colors.MINECRAFT_GOLD, true, "Color for cyclable preset 4.").withDependency { editModeSettings }
     private var cycleWaypointType by KeybindSetting("Cycle Waypoint", InputConstants.UNKNOWN, "Keybind to cycle the waypoint type.").withDependency { editModeSettings }
         .onPress {
-            if (!allowEdits) return@onPress
             waypointType = WaypointType.entries[(waypointType.ordinal + 1) % WaypointType.entries.size]
             color = when (waypointType) {
                 WaypointType.NONE -> presetNone
@@ -80,9 +76,12 @@ object DungeonWaypoints : Module(
         scope.launch { saveWaypoints() }
         modMessage("§aSuccessfully reset current room!")
     }
+    
+    private val openManager by ActionSetting("Open Waypoint Manager", desc = "Opens the waypoint manager") {
+        mc.setScreenAndShow(WaypointPackSelectorScreen(null))
+    }
 
-    var lastEtherPos: BlockPos? = null
-    var lastEtherTime = 0L
+    
 
     init {
         onReceive<ClientboundPlayerPositionPacket> {
@@ -108,16 +107,23 @@ object DungeonWaypoints : Module(
         on<LevelEvent.Load> {
             scope.launch(Dispatchers.IO) { loadWaypoints() }
             resetClickedWaypoints()
-            lastEtherPos = null
-            lastEtherTime = 0L
         }
 
         on<RenderExtractEvent> (EventPriority.HIGHEST) {
             renderWaypoints(this)
         }
-
-        on<InputEvent> {
-            handleEditorInput(this)
+    }
+    
+    fun renderWaypoints(event: RenderExtractEvent) {
+        if (!DungeonUtils.inClear) return
+        val room = DungeonUtils.currentRoom ?: return
+        event.drawBoxes(room.waypoints, disableDepth)
+        room.waypoints.forEach { waypoint ->
+            if (waypoint.isClicked || waypoint.title == null) return@forEach
+            event.drawText(
+                waypoint.title, waypoint.blockPos.center.add(0.0, 0.1 * titleScale, 0.0),
+                titleScale, waypoint.depth
+            )
         }
     }
 
@@ -135,7 +141,7 @@ object DungeonWaypoints : Module(
     }
 
     override fun onKeybind() {
-        allowEdits = !allowEdits
-        modMessage("Dungeon Waypoint editing ${if (allowEdits) "§aenabled" else "§cdisabled"}§r!")
+        WaypointEditor.toggle()
+        modMessage("Waypoint editing has been moved to its own module, you can bind the key there")
     }
 }

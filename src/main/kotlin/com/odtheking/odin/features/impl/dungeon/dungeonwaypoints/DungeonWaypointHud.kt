@@ -3,6 +3,7 @@ package com.odtheking.odin.features.impl.dungeon.dungeonwaypoints
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.clickgui.settings.impl.label
 import com.odtheking.odin.features.impl.dungeon.dungeonwaypoints.DungeonWaypoints.DungeonWaypoint
+import com.odtheking.odin.features.impl.render.WaypointEditor
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.Colors
 import com.odtheking.odin.utils.render.textDim
@@ -19,11 +20,9 @@ fun GuiGraphicsExtractor.drawWaypointEditorHud(example: Boolean): Pair<Int, Int>
             color = Colors.MINECRAFT_RED,
         )
     }
-
-    if (!DungeonWaypoints.allowEdits) return 0 to 0
-
+    
     val room = DungeonUtils.currentRoom
-    val pos = reachPosition
+    val pos = WaypointEditor.reachPosition
     if (room == null || pos == null) return 0 to 0
 
     val hoveredWaypoint = room.waypoints.firstOrNull { it.blockPos == pos }

@@ -72,7 +72,7 @@ object ModuleManager {
 
             // render
             ClickGUIModule, Camera, Etherwarp, PlayerSize, PerformanceHUD, RenderOptimizer,
-            PlayerDisplay, TemporaryWaypoints, Waypoints, HidePlayers, Highlight, GyroWand,
+            PlayerDisplay, TemporaryWaypoints, Waypoints, WaypointEditor, HidePlayers, Highlight, GyroWand,
 
             //skyblock
             ChatCommands, NoCursorReset, Ragnarock, SpringBoots, WardrobeKeybinds, PetKeybinds, AutoSprint,

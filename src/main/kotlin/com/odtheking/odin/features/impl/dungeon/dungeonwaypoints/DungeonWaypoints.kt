@@ -2,6 +2,7 @@ package com.odtheking.odin.features.impl.dungeon.dungeonwaypoints
 
 import com.github.stivais.commodore.parsers.CommandParsable
 import com.mojang.blaze3d.platform.InputConstants
+import com.odtheking.odin.OdinMod
 import com.odtheking.odin.OdinMod.scope
 import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.odtheking.odin.clickgui.settings.impl.*
@@ -10,10 +11,13 @@ import com.odtheking.odin.events.core.EventPriority
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.events.core.onReceive
 import com.odtheking.odin.features.Module
+import com.odtheking.odin.features.impl.render.Etherwarp
+import com.odtheking.odin.features.impl.render.Etherwarp.getEtherwarpDistance
 import com.odtheking.odin.features.impl.render.WaypointEditor
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.Colors
 import com.odtheking.odin.utils.center
+import com.odtheking.odin.utils.isEtherwarpItem
 import com.odtheking.odin.utils.modMessage
 import com.odtheking.odin.utils.render.drawBoxes
 import com.odtheking.odin.utils.render.drawText
@@ -80,8 +84,9 @@ object DungeonWaypoints : Module(
     private val openManager by ActionSetting("Open Waypoint Manager", desc = "Opens the waypoint manager") {
         mc.setScreenAndShow(WaypointPackSelectorScreen(null))
     }
-
     
+    var lastEtherPos: BlockPos? = null
+    var lastEtherTime = 0L
 
     init {
         onReceive<ClientboundPlayerPositionPacket> {
@@ -107,10 +112,16 @@ object DungeonWaypoints : Module(
         on<LevelEvent.Load> {
             scope.launch(Dispatchers.IO) { loadWaypoints() }
             resetClickedWaypoints()
+            lastEtherPos = null
+            lastEtherTime = 0L
         }
 
         on<RenderExtractEvent> (EventPriority.HIGHEST) {
             renderWaypoints(this)
+        }
+        
+        on<InputEvent>{
+            cacheEtherwarpTarget()
         }
     }
     
@@ -124,6 +135,17 @@ object DungeonWaypoints : Module(
                 waypoint.title, waypoint.blockPos.center.add(0.0, 0.1 * titleScale, 0.0),
                 titleScale, waypoint.depth
             )
+        }
+    }
+    
+    private fun cacheEtherwarpTarget() {
+        OdinMod.mc.player?.mainHandItem?.isEtherwarpItem()?.let {item ->
+            Etherwarp.getEtherPos(OdinMod.mc.player?.position(), getEtherwarpDistance(item))
+                .takeIf { it.succeeded && it.pos != null }
+                ?.also {
+                    lastEtherTime = System.currentTimeMillis()
+                    lastEtherPos = it.pos
+                }
         }
     }
 

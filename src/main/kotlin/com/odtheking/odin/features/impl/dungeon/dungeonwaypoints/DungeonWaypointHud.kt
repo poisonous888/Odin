@@ -4,6 +4,10 @@ import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.clickgui.settings.impl.label
 import com.odtheking.odin.features.impl.dungeon.dungeonwaypoints.DungeonWaypoints.DungeonWaypoint
 import com.odtheking.odin.features.impl.render.WaypointEditor
+import com.odtheking.odin.features.impl.render.WaypointEditor.color
+import com.odtheking.odin.features.impl.render.WaypointEditor.depthCheck
+import com.odtheking.odin.features.impl.render.WaypointEditor.filled
+import com.odtheking.odin.features.impl.render.WaypointEditor.waypointType
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.Colors
 import com.odtheking.odin.utils.render.textDim
@@ -29,7 +33,7 @@ fun GuiGraphicsExtractor.drawWaypointEditorHud(example: Boolean): Pair<Int, Int>
     return drawEditorHud(
         title = "§fEditing Waypoints §8|§f ${if (hoveredWaypoint == null) "Placing" else "Viewing"}",
         text = hoveredWaypoint?.describe() ?: DungeonWaypoints.describeNextWaypoint(),
-        color = hoveredWaypoint?.color ?: DungeonWaypoints.color,
+        color = hoveredWaypoint?.color ?: color,
     )
 }
 
@@ -45,7 +49,7 @@ private fun DungeonWaypoints.describeNextWaypoint(): String = buildString {
     append("§7, §r#${color.hex()}§7")
     append(", ${if (filled) "§2Filled" else "§3Outline"}")
     append("§7, ${if (depthCheck) "§2Depth Check" else "§cThrough Walls"}")
-    append("§7, ${if (useBlockSize) "§2Block Size" else "§3Size: ${sizeX.toFixed(2)}x${sizeY.toFixed(2)}x${sizeZ.toFixed(2)}"}")
+    //TODO maybe i still need this idk // append("§7, ${if (useBlockSize) "§2Block Size" else "§3Size: ${sizeX.toFixed(2)}x${sizeY.toFixed(2)}x${sizeZ.toFixed(2)}"}")
 }
 
 private fun DungeonWaypoint.describe(): String = buildString {

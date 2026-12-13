@@ -72,8 +72,8 @@ object HudManager : OdinScreen(Component.literal("HUD Manager")) {
     }
 
     private fun mousePosition(): Pair<Int, Int> {
-        val scale = mc.window.guiScale.coerceAtLeast(1)
-        return (mc.mouseHandler.xpos() / scale).toInt() to (mc.mouseHandler.ypos() / scale).toInt()
+        return (mc.mouseHandler.getScaledXPos(mc.window)).toInt() to (mc.mouseHandler.getScaledYPos(mc.window)).toInt()
+        //maybe? this could def be wrong
     }
 
     private const val LABEL_GAP = 10
